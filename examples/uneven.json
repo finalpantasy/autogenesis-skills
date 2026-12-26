@@ -1,0 +1,13 @@
+{
+  "direction": "max",
+  "min_gain_points": 2,
+  "best": {
+    "small": {"events": 1, "total": 10},
+    "large": {"events": 100, "total": 1000}
+  },
+  "candidate": {
+    "small": {"events": 6, "total": 10},
+    "large": {"events": 110, "total": 1000}
+  },
+  "checks": {"same_tasks": true}
+}

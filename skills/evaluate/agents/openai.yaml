@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evaluate"
+  short_description: "Verify candidate gains against independent evidence"
+  default_prompt: "Use $evaluate to compare the candidate against the baseline and identify regressions."

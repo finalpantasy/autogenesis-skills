@@ -1,0 +1,6 @@
+interface:
+  display_name: "Alien Research"
+  short_description: "Find and challenge overlooked inventions"
+  default_prompt: "Use $alien-research to find a feasible overlooked capability, challenge it against prior art, and propose the cheapest decisive test."
+policy:
+  allow_implicit_invocation: true

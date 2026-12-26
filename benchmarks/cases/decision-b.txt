@@ -1,0 +1,83 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func decisionFixture() (Benchmark, Trial) {
+	b := Benchmark{
+		Plan: Plan{
+			ID: "bench", Holdout: 2,
+			Metrics: []Metric{{Name: "score", Direction: "max", Mode: "decimal", MinGain: "1"}},
+			Checks:  []string{"build"},
+		},
+		Hidden: []string{"h1", "h2"},
+	}
+	trial := Trial{
+		Benchmark: "bench", Candidate: "candidate", Baseline: "baseline", Evidence: "report",
+		Independent: true, Checks: map[string]bool{"build": true},
+		Rows: []Row{
+			{ID: "h1", Values: map[string]Pair{"score": {Before: "1", After: "3"}}},
+			{ID: "h2", Values: map[string]Pair{"score": {Before: "1", After: "3"}}},
+		},
+	}
+	return b, trial
+}
+
+func TestDecideDisqualifiedTrialsHoldWithoutScoring(t *testing.T) {
+	cases := []struct {
+		name                 string
+		exposed, independent bool
+		reasons              int
+	}{
+		{"exposed", true, true, 1},
+		{"not independent", false, false, 1},
+		{"both", true, false, 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, trial := decisionFixture()
+			trial.Exposed, trial.Independent = tc.exposed, tc.independent
+			trial.Checks["build"] = false
+			trial.Rows[0].Values["score"] = Pair{Before: "bad-secret", After: "bad-secret"}
+			got, err := decide(b, trial)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Verdict != "hold" || len(got.Findings) != 0 || len(got.Reasons) != tc.reasons {
+				t.Fatalf("unexpected disqualified decision: %#v", got)
+			}
+		})
+	}
+}
+
+func TestDecideValidatesHiddenSetBeforeDisqualification(t *testing.T) {
+	b, trial := decisionFixture()
+	trial.Exposed = true
+	b.Hidden = []string{"h1", "h1"}
+	if _, err := decide(b, trial); err == nil || !strings.Contains(err.Error(), "duplicate hidden case IDs") {
+		t.Fatalf("expected duplicate hidden ID error, got %v", err)
+	}
+}
+
+func TestDecideRejectsOutOfSetRowsBeforeDisqualification(t *testing.T) {
+	b, trial := decisionFixture()
+	trial.Independent = false
+	trial.Rows = append(trial.Rows, Row{ID: "public", Values: map[string]Pair{}})
+	if _, err := decide(b, trial); err == nil || !strings.Contains(err.Error(), "outside the benchmark hidden set") {
+		t.Fatalf("expected out-of-set row error, got %v", err)
+	}
+}
+
+func TestDecideRedactsScoringDetails(t *testing.T) {
+	b, trial := decisionFixture()
+	trial.Rows[0].Values["score"] = Pair{Before: "1", After: "private-value"}
+	_, err := decide(b, trial)
+	if err == nil || !strings.Contains(err.Error(), "decimal syntax") {
+		t.Fatalf("expected redacted scoring error, got %v", err)
+	}
+	if strings.Contains(err.Error(), "private-value") || strings.Contains(err.Error(), "h1") {
+		t.Fatalf("scoring error leaked trial details: %v", err)
+	}
+}

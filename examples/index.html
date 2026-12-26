@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090a">
+  <meta name="description" content="An interactive, illustrative comparison of equal-weight group gains and pooled gains.">
+  <title>Would you ship it? — Autogenesis</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #08090a;
+      --ink-soft: #27282a;
+      --ivory: #efefef;
+      --paper: #ffffff;
+      --paper-deep: #e6e7e8;
+      --line: #cdced1;
+      --muted: #515359;
+      --celadon: #b6fe38;
+      --celadon-deep: #27292b;
+      --yellow: #bdff30;
+      --coral: #ff5939;
+      --serif: Arial, Helvetica, sans-serif;
+      --sans: Arial, Helvetica, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --radius: 5px;
+      --shadow: 0 24px 70px rgb(5 14 12 / 18%);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { background: var(--ink); }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 85% 0%, rgb(190 255 50 / 5%), transparent 32rem),
+        var(--ink);
+      color: var(--ivory);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font: inherit; }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--yellow);
+      outline-offset: 4px;
+    }
+
+    .page {
+      width: min(1200px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 26px 0 52px;
+    }
+
+    .masthead {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 36px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ivory);
+      text-decoration: none;
+      font: 600 19px/1 var(--serif);
+      letter-spacing: -.025em;
+    }
+
+    .brand-mark {
+      width: 35px;
+      height: 35px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .masthead-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #c0c1c3;
+      font: 11px/1.2 var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .masthead-note::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 0 4px rgb(190 255 50 / 12%);
+    }
+
+    .sheet {
+      overflow: hidden;
+      border: 1px solid rgb(243 240 228 / 15%);
+      border-radius: 6px;
+      background: var(--ivory);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 226px;
+      align-items: end;
+      gap: 36px;
+      padding: 44px 52px 38px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      max-width: 690px;
+      margin-bottom: 13px;
+      font: 500 clamp(40px, 5.1vw, 68px)/.98 var(--serif);
+      letter-spacing: -.055em;
+    }
+
+    .intro-copy > p {
+      max-width: 610px;
+      margin-bottom: 0;
+      color: #536158;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .illustrative-note {
+      align-self: center;
+      padding: 17px 0 17px 20px;
+      border-left: 2px solid var(--yellow);
+    }
+
+    .illustrative-note strong {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--celadon-deep);
+      font: 600 11px/1.25 var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .illustrative-note p {
+      margin: 0;
+      color: #59675d;
+      font: 15px/1.45 var(--serif);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(340px, .94fr);
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .cohorts,
+    .readout {
+      min-width: 0;
+      padding: 30px 34px 34px;
+    }
+
+    .cohorts { padding-left: 52px; }
+
+    .readout {
+      border-left: 1px solid var(--line);
+      background: rgb(255 255 255 / 24%);
+      padding-right: 52px;
+    }
+
+    .section-heading,
+    .readout-heading {
+      min-height: 48px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 19px;
+    }
+
+    .section-heading h2,
+    .readout-heading h2,
+    .explain h2 {
+      margin: 0;
+      font: 500 25px/1.15 var(--serif);
+      letter-spacing: -.025em;
+    }
+
+    .section-heading p {
+      max-width: 225px;
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: right;
+    }
+
+    .group-list {
+      display: grid;
+      gap: 13px;
+    }
+
+    .group {
+      --group-accent: var(--celadon-deep);
+      min-width: 0;
+      padding: 19px 20px 17px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+    }
+
+    .group[data-group="large"] { --group-accent: #42550a; }
+
+    .group-topline {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 15px;
+    }
+
+    .group h3 {
+      margin: 0;
+      color: var(--ink);
+      font: 500 19px/1.1 var(--serif);
+      letter-spacing: -.02em;
+    }
+
+    .sample-size {
+      flex: 0 0 auto;
+      color: var(--muted);
+      font: 11px/1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rate-list { display: grid; gap: 10px; }
+
+    .rate-row {
+      display: grid;
+      grid-template-columns: 91px minmax(0, 1fr) 52px;
+      align-items: center;
+      gap: 11px;
+      color: #525f56;
+      font-size: 11px;
+    }
+
+    .rate-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rate-label span { color: var(--muted); }
+
+    .rate-label strong {
+      color: var(--ink-soft);
+      font: 11px/1.25 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #ebebeb;
+    }
+
+    .bar-fill {
+      display: block;
+      height: 100%;
+      min-width: 0;
+      border-radius: inherit;
+      transition: width 180ms ease-out;
+    }
+
+    .bar-fill.baseline { background: #929497; }
+    .group[data-group="small"] .bar-fill.candidate { background: var(--celadon-deep); }
+    .group[data-group="large"] .bar-fill.candidate { background: #9cda09; }
+
+    .rate-percent {
+      color: var(--ink);
+      font: 12px/1 var(--mono);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 63px 14px 102px;
+      color: #879087;
+      font: 9px/1 var(--mono);
+    }
+
+    .group-footer {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e6e6dc;
+    }
+
+    .slider-control {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .slider-caption {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .slider-caption label {
+      color: #536158;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .slider-caption output {
+      color: var(--ink);
+      font: 12px/1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 25px;
+      margin: 0;
+      padding: 0;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: #d1d6cb;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: #d1d6cb;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 16px;
+      height: 16px;
+      margin-top: -6px;
+      appearance: none;
+      border: 2px solid var(--paper);
+      border-radius: 50%;
+      background: var(--group-accent);
+      box-shadow: 0 0 0 1px var(--group-accent), 0 1px 4px rgb(20 34 31 / 18%);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--paper);
+      border-radius: 50%;
+      background: var(--group-accent);
+      box-shadow: 0 0 0 1px var(--group-accent), 0 1px 4px rgb(20 34 31 / 18%);
+    }
+
+    .group-delta {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #e9eee5;
+      color: var(--group-accent);
+      font: 11px/1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .readout-heading { margin-bottom: 16px; }
+
+    .reset-button {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      border: 1px solid #bac2b6;
+      border-radius: 7px;
+      background: transparent;
+      color: #405148;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .reset-button:hover { border-color: var(--celadon-deep); background: #e9eee5; }
+
+    .metrics { display: grid; gap: 12px; }
+
+    .metric {
+      padding: 17px 19px 16px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--paper);
+    }
+
+    .metric-average { border-top: 3px solid var(--celadon-deep); }
+    .metric-pooled { border-top: 3px solid #9cda09; }
+
+    .metric-topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .metric-kind {
+      color: var(--muted);
+      font: 10px/1.2 var(--mono);
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+
+    .gate-status {
+      padding: 4px 7px;
+      border-radius: 5px;
+      font: 10px/1.1 var(--mono);
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .gate-status.pass { background: #c2ff46; color: #151812; }
+    .gate-status.below { background: #ffe4dc; color: #87210a; }
+
+    .metric h3 {
+      margin: 0 0 2px;
+      color: #536158;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .metric-value {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      color: var(--ink);
+      font: 500 clamp(30px, 3.5vw, 42px)/1.05 var(--serif);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.04em;
+    }
+
+    .metric-value small {
+      color: var(--muted);
+      font: 12px/1 var(--mono);
+      letter-spacing: 0;
+    }
+
+    .metric-description {
+      margin: 8px 0 0;
+      color: #657168;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .pool-totals {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 13px;
+      padding-top: 11px;
+      border-top: 1px solid #e5e5da;
+    }
+
+    .pool-total {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .pool-total span {
+      color: var(--muted);
+      font: 9px/1.2 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .pool-total strong {
+      color: var(--ink-soft);
+      font: 11px/1.3 var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .gate-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 14px 1px 0;
+      color: #56645a;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .gate-note::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 7px;
+      height: 7px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: var(--coral);
+    }
+
+    .explain {
+      display: grid;
+      grid-template-columns: minmax(150px, .65fr) minmax(0, 1.35fr);
+      gap: 26px;
+      padding: 27px 52px 30px;
+    }
+
+    .explain h2 { font-size: 22px; }
+
+    .questions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .question {
+      padding-left: 16px;
+      border-left: 2px solid var(--celadon);
+    }
+
+    .question:last-child { border-color: var(--yellow); }
+
+    .question strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .question p {
+      margin: 0;
+      color: #59675d;
+      font: 14px/1.45 var(--serif);
+    }
+
+    .footnote {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 52px 27px;
+      color: #727c72;
+      font: 10px/1.4 var(--mono);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .page { width: min(760px, calc(100% - 32px)); }
+      .intro { grid-template-columns: minmax(0, 1fr) 190px; padding: 36px 32px 32px; }
+      .workspace { grid-template-columns: 1fr; }
+      .cohorts { padding: 28px 32px 30px; }
+      .readout { border-top: 1px solid var(--line); border-left: 0; padding: 27px 32px 31px; }
+      .metrics { grid-template-columns: 1fr 1fr; align-items: stretch; }
+      .metric { min-height: 204px; }
+      .gate-note { margin-top: 12px; }
+      .explain { padding: 25px 32px 28px; }
+      .footnote { padding: 0 32px 24px; }
+    }
+
+    @media (max-width: 600px) {
+      .page { width: calc(100% - 24px); padding-top: 14px; }
+      .masthead { min-height: 42px; margin-bottom: 18px; }
+      .brand { font-size: 18px; }
+      .brand-mark { width: 31px; height: 31px; }
+      .masthead-note { max-width: 145px; font-size: 9px; letter-spacing: .08em; }
+      .sheet { border-radius: 17px; }
+      .intro { grid-template-columns: 1fr; gap: 21px; padding: 29px 22px 24px; }
+      h1 { max-width: 500px; font-size: clamp(39px, 12vw, 53px); }
+      .intro-copy > p { font-size: 14px; }
+      .illustrative-note { padding: 10px 0 10px 14px; }
+      .illustrative-note p { font-size: 14px; }
+      .cohorts { padding: 23px 16px 24px; }
+      .section-heading { align-items: flex-end; gap: 8px; }
+      .section-heading h2, .readout-heading h2 { font-size: 22px; }
+      .section-heading p { max-width: 130px; font-size: 10px; }
+      .group { padding: 16px 13px 14px; }
+      .rate-row { grid-template-columns: 79px minmax(0, 1fr) 45px; gap: 8px; }
+      .axis { margin-left: 87px; margin-right: 53px; }
+      .group-footer { align-items: stretch; flex-direction: column; gap: 8px; }
+      .group-delta { align-self: flex-start; }
+      .readout { padding: 23px 16px 25px; }
+      .metrics { grid-template-columns: 1fr; gap: 10px; }
+      .metric { min-height: 0; padding: 15px; }
+      .metric-value { font-size: 36px; }
+      .explain { grid-template-columns: 1fr; gap: 15px; padding: 23px 22px 25px; }
+      .questions { grid-template-columns: 1fr; gap: 15px; }
+      .footnote { flex-direction: column; gap: 5px; padding: 0 22px 21px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+      .intro { background: #101112; color: #fff; }
+    .intro h1 { color: #f7f8f9; font-weight: 700; letter-spacing: -.065em; }
+    .intro .intro-copy p, .intro .illustrative-note p { color: #c6c7ca; }
+    .intro .illustrative-note { background: transparent; }
+    .intro .illustrative-note strong { color: #bdff30; }
+    .brand { font-weight: 700; letter-spacing: -.045em; }
+    .metric-value { letter-spacing: -.055em; font-weight: 700; }
+    .metric-pooled { border-top-color: #8bc000; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <a class="brand" href="#main" aria-label="Autogenesis demo home">
+        <img class="brand-mark" src="../assets/icon.svg" alt="" aria-hidden="true">
+        <span>Autogenesis</span>
+      </a>
+      <div class="masthead-note">Experiment 01 / Weighting</div>
+    </header>
+
+    <main id="main" class="sheet">
+      <section class="intro" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <h1 id="page-title">Would you<br>ship it?</h1>
+          <p>Move either slider to change how many tasks the agent solves. Does it clear the two-point bar when every task counts equally?</p>
+        </div>
+        <aside class="illustrative-note" aria-label="Illustrative example">
+          <strong>Illustrative data</strong>
+          <p>Two groups start at 10%. Their task counts differ by a factor of one hundred.</p>
+        </aside>
+      </section>
+
+      <section class="workspace" aria-label="Interactive group comparison">
+        <section class="cohorts" aria-labelledby="groups-title">
+          <div class="section-heading">
+            <h2 id="groups-title">Tasks solved</h2>
+            <p>Baseline stays fixed.<br>Move either slider.</p>
+          </div>
+
+          <div class="group-list">
+            <article class="group" data-group="small" aria-labelledby="small-title">
+              <div class="group-topline">
+                <h3 id="small-title">Group A · small</h3>
+                <span class="sample-size">10 tasks</span>
+              </div>
+              <div class="rate-list" aria-label="Success rates in the small group">
+                <div class="rate-row">
+                  <div class="rate-label"><span>Baseline</span><strong>1 / 10</strong></div>
+                  <div class="bar-track"><span class="bar-fill baseline" data-bar="small-baseline"></span></div>
+                  <span class="rate-percent">10.0%</span>
+                </div>
+                <div class="rate-row">
+                  <div class="rate-label"><span>Candidate</span><strong data-count="small">6 / 10</strong></div>
+                  <div class="bar-track"><span class="bar-fill candidate" data-bar="small-candidate"></span></div>
+                  <span class="rate-percent" data-rate="small">60.0%</span>
+                </div>
+              </div>
+              <div class="axis" aria-hidden="true"><span>0%</span><span>100%</span></div>
+              <div class="group-footer">
+                <div class="slider-control">
+                  <div class="slider-caption">
+                    <label for="small-candidate">Candidate tasks solved</label>
+                    <output id="small-output" for="small-candidate">6 / 10</output>
+                  </div>
+                  <input id="small-candidate" type="range" min="0" max="10" step="1" value="6" aria-describedby="small-help">
+                  <span class="sr-only" id="small-help">Choose an exact count from zero to ten candidate tasks solved.</span>
+                </div>
+                <output class="group-delta" data-delta="small">Change +50 pp</output>
+              </div>
+            </article>
+
+            <article class="group" data-group="large" aria-labelledby="large-title">
+              <div class="group-topline">
+                <h3 id="large-title">Group B · large</h3>
+                <span class="sample-size">1,000 tasks</span>
+              </div>
+              <div class="rate-list" aria-label="Success rates in the large group">
+                <div class="rate-row">
+                  <div class="rate-label"><span>Baseline</span><strong>100 / 1,000</strong></div>
+                  <div class="bar-track"><span class="bar-fill baseline" data-bar="large-baseline"></span></div>
+                  <span class="rate-percent">10.0%</span>
+                </div>
+                <div class="rate-row">
+                  <div class="rate-label"><span>Candidate</span><strong data-count="large">110 / 1,000</strong></div>
+                  <div class="bar-track"><span class="bar-fill candidate" data-bar="large-candidate"></span></div>
+                  <span class="rate-percent" data-rate="large">11.0%</span>
+                </div>
+              </div>
+              <div class="axis" aria-hidden="true"><span>0%</span><span>100%</span></div>
+              <div class="group-footer">
+                <div class="slider-control">
+                  <div class="slider-caption">
+                    <label for="large-candidate">Candidate tasks solved</label>
+                    <output id="large-output" for="large-candidate">110 / 1,000</output>
+                  </div>
+                  <input id="large-candidate" type="range" min="0" max="1000" step="1" value="110" aria-describedby="large-help">
+                  <span class="sr-only" id="large-help">Choose an exact count from zero to one thousand candidate tasks solved.</span>
+                </div>
+                <output class="group-delta" data-delta="large">Change +1 pp</output>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="readout" aria-labelledby="readout-title" aria-live="polite" aria-atomic="false">
+          <div class="readout-heading">
+            <h2 id="readout-title">The readout</h2>
+            <button class="reset-button" id="reset" type="button">Reset counts</button>
+          </div>
+
+          <div class="metrics">
+            <article class="metric metric-average">
+              <div class="metric-topline">
+                <span class="metric-kind">Equal group weight</span>
+                <span class="gate-status pass" data-gate="average">PASS</span>
+              </div>
+              <h3>Average of group gains</h3>
+              <div class="metric-value"><span data-metric="average">+25.5</span><small>pp</small></div>
+              <p class="metric-description">Find each group's change, then give both groups equal weight.</p>
+            </article>
+
+            <article class="metric metric-pooled">
+              <div class="metric-topline">
+                <span class="metric-kind">Ship decision</span>
+                <span class="gate-status below" data-gate="pooled">BELOW</span>
+              </div>
+              <h3>Pooled task gain</h3>
+              <div class="metric-value"><span data-metric="pooled">+1.485</span><small>pp</small></div>
+              <p class="metric-description">Combine solved tasks and total tasks first, then compare the two rates.</p>
+              <div class="pool-totals" aria-label="Pooled baseline and candidate totals">
+                <div class="pool-total"><span>Baseline</span><strong data-total="baseline">101 / 1,010 · 10.000%</strong></div>
+                <div class="pool-total"><span>Candidate</span><strong data-total="candidate">116 / 1,010 · 11.485%</strong></div>
+              </div>
+            </article>
+          </div>
+          <p class="gate-note">Use the pooled gain to decide. A gain of exactly 2 percentage points passes.</p>
+        </section>
+      </section>
+
+      <section class="explain" aria-labelledby="questions-title">
+        <h2 id="questions-title">Different questions.<br>Different weights.</h2>
+        <div class="questions">
+          <div class="question">
+            <strong>Average the groups</strong>
+            <p>“What is the average change across groups when every group counts once?”</p>
+          </div>
+          <div class="question">
+            <strong>Pool everyone</strong>
+            <p>“What is the change for all tasks together?”</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footnote">
+        <a href="decision.html" style="color:inherit;font-weight:700">Next experiment &rarr; Check the evidence</a>
+        <span>Percentage-point changes · 2.000 pp decision gate</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const initial = { small: 6, large: 110 };
+      const group = {
+        small: { total: 10, baseline: 1, input: document.querySelector("#small-candidate") },
+        large: { total: 1000, baseline: 100, input: document.querySelector("#large-candidate") }
+      };
+      const gate = 2;
+      const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+      const percent = (value, decimals = 3) => `${value.toFixed(decimals)}%`;
+      const pp = value => {
+        const rounded = value.toFixed(3).replace(/(?:\.0+|(\.\d*?)0+)$/, "$1");
+        return `${value > 0 ? "+" : ""}${rounded}`;
+      };
+      const exactPP = value => `${value > 0 ? "+" : ""}${value.toFixed(3)}`;
+
+      const updateGate = (name, passes) => {
+        const status = document.querySelector(`[data-gate="${name}"]`);
+        status.textContent = passes ? "PASS" : "BELOW";
+        status.classList.toggle("pass", passes);
+        status.classList.toggle("below", !passes);
+      };
+
+      const render = () => {
+        const successes = {
+          small: Number(group.small.input.value),
+          large: Number(group.large.input.value)
+        };
+        const rates = {
+          small: successes.small / group.small.total * 100,
+          large: successes.large / group.large.total * 100
+        };
+        const changes = {
+          small: (successes.small - group.small.baseline) / group.small.total * 100,
+          large: (successes.large - group.large.baseline) / group.large.total * 100
+        };
+        const averageGain = (changes.small + changes.large) / 2;
+        const baselineTotal = group.small.baseline + group.large.baseline;
+        const candidateTotal = successes.small + successes.large;
+        const totalTasks = group.small.total + group.large.total;
+        const baselineRate = baselineTotal / totalTasks * 100;
+        const candidateRate = candidateTotal / totalTasks * 100;
+        const pooledGain = candidateRate - baselineRate;
+        // With these fixed baselines and denominators, mean group lift (pp) is
+        // (100 * small + large - 200) / 20. Cross-multiply against 2 pp so the
+        // inclusive boundary is decided with integers, including exact ties.
+        const averageLiftNumerator = 100 * successes.small + successes.large - 200;
+        const averageGatePasses = averageLiftNumerator >= gate * 20;
+        const pooledGatePasses = (candidateTotal - baselineTotal) * 100 >= gate * totalTasks;
+
+        for (const key of ["small", "large"]) {
+          const total = group[key].total;
+          const countText = `${integer.format(successes[key])} / ${integer.format(total)}`;
+          const candidateBar = document.querySelector(`[data-bar="${key}-candidate"]`);
+          const baselineBar = document.querySelector(`[data-bar="${key}-baseline"]`);
+          const delta = document.querySelector(`[data-delta="${key}"]`);
+          const rate = document.querySelector(`[data-rate="${key}"]`);
+          const count = document.querySelector(`[data-count="${key}"]`);
+          const output = document.querySelector(`#${key}-output`);
+
+          candidateBar.style.width = `${rates[key]}%`;
+          baselineBar.style.width = `${group[key].baseline / total * 100}%`;
+          candidateBar.parentElement.setAttribute("role", "img");
+          candidateBar.parentElement.setAttribute("aria-label", `Candidate success rate: ${percent(rates[key])}`);
+          baselineBar.parentElement.setAttribute("role", "img");
+          baselineBar.parentElement.setAttribute("aria-label", `Baseline success rate: ${percent(group[key].baseline / total * 100)}`);
+          group[key].input.setAttribute("aria-valuetext", `${integer.format(successes[key])} of ${integer.format(total)} candidate tasks solved`);
+          rate.textContent = percent(rates[key], 1);
+          count.textContent = countText;
+          output.textContent = countText;
+          delta.textContent = `Change ${pp(changes[key])} pp`;
+        }
+
+        document.querySelector('[data-metric="average"]').textContent = exactPP(averageGain);
+        document.querySelector('[data-metric="pooled"]').textContent = exactPP(pooledGain);
+        document.querySelector('[data-total="baseline"]').textContent = `${integer.format(baselineTotal)} / ${integer.format(totalTasks)} · ${percent(baselineRate)}`;
+        document.querySelector('[data-total="candidate"]').textContent = `${integer.format(candidateTotal)} / ${integer.format(totalTasks)} · ${percent(candidateRate)}`;
+        updateGate("average", averageGatePasses);
+        updateGate("pooled", pooledGatePasses);
+      };
+
+      group.small.input.addEventListener("input", render);
+      group.large.input.addEventListener("input", render);
+      document.querySelector("#reset").addEventListener("click", () => {
+        group.small.input.value = String(initial.small);
+        group.large.input.value = String(initial.large);
+        render();
+        group.small.input.focus();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

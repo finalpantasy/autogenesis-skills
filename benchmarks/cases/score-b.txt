@@ -1,0 +1,56 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func pooledScore(input string, expected ...string) (result, error) {
+	return compareScore([]byte(input), scoreOptions{pooledRate: true, expectedCaseIDs: expected})
+}
+
+func TestPooledRateWeightsByTotals(t *testing.T) {
+	got, err := pooledScore(`{"direction":"min","min_gain_points":2.9,"best":{"a":{"events":1,"total":2},"b":{"events":9,"total":10}},"candidate":{"a":{"events":2,"total":2},"b":{"events":80,"total":100}},"checks":{"ok":true}}`, "a", "b")
+	if err != nil || got.Verdict != "eligible" || got.PooledGainPoints != "50/17" || got.WorstCaseGain != "null" || got.Comparison != "pooled-rate" {
+		t.Fatalf("pooled weighted result = %#v, %v", got, err)
+	}
+}
+
+func TestPooledRatePercentThreshold(t *testing.T) {
+	got, err := pooledScore(`{"direction":"min","min_gain_percent":20,"best":{"a":{"events":10,"total":100},"b":{"events":0,"total":1}},"candidate":{"a":{"events":8,"total":100},"b":{"events":0,"total":1}},"checks":{"ok":true}}`, "a", "b")
+	if err != nil || got.Verdict != "eligible" || got.PooledGainPercent != "20" || got.NumericOutcome != "better" {
+		t.Fatalf("pooled percentage result = %#v, %v", got, err)
+	}
+}
+
+func TestPooledRateRejectsUnsafeInputs(t *testing.T) {
+	base := scoreOptions{pooledRate: true, expectedCaseIDs: []string{"a"}}
+	cases := []struct {
+		name, input, want string
+		options           scoreOptions
+	}{
+		{"events exceed total", `{"direction":"min","min_gain_points":0,"best":{"a":{"events":3,"total":2}},"candidate":{"a":{"events":1,"total":2}},"checks":{"ok":true}}`, "events must be <= total", base},
+		{"zero total", `{"direction":"min","min_gain_points":0,"best":{"a":{"events":0,"total":0}},"candidate":{"a":{"events":0,"total":2}},"checks":{"ok":true}}`, "total must be > 0", base},
+		{"totals differ", `{"direction":"min","min_gain_points":0,"best":{"a":{"events":1,"total":2}},"candidate":{"a":{"events":0,"total":3}},"checks":{"ok":true}}`, "totals must match", base},
+		{"expected ID missing", `{"direction":"min","min_gain_points":0,"best":{"a":{"events":1,"total":2}},"candidate":{"a":{"events":0,"total":2}},"checks":{"ok":true}}`, `missing "b"`, scoreOptions{pooledRate: true, expectedCaseIDs: []string{"b"}}},
+		{"min_gain forbidden", `{"direction":"min","min_gain":1,"best":{},"candidate":{},"checks":{}}`, "min_gain is not valid", base},
+		{"pooled and paired conflict", `{}`, "mutually exclusive", scoreOptions{pooledRate: true, paired: true, expectedCaseIDs: []string{"a"}}},
+		{"expected IDs required", `{}`, "requires at least one", scoreOptions{pooledRate: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := compareScore([]byte(tc.input), tc.options)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error = %v, want substring %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestPooledRateHonorsRequiredChecks(t *testing.T) {
+	input := `{"direction":"min","min_gain_points":0,"best":{"a":{"events":2,"total":10}},"candidate":{"a":{"events":1,"total":10}},"checks":{"other":true}}`
+	got, err := compareScore([]byte(input), scoreOptions{pooledRate: true, expectedCaseIDs: []string{"a"}, requiredChecks: []string{"review"}})
+	if err != nil || got.Verdict != "hold" || !strings.Contains(got.Reason, "required check missing: review") {
+		t.Fatalf("missing required check result = %#v, %v", got, err)
+	}
+}

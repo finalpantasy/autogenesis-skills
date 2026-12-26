@@ -1,0 +1,40 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Installer and skill tests
+        shell: bash
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: 'off'
+          GOWORK: 'off'
+        run: |
+          set -eu
+          go test install.go install_test.go
+          (cd skills/evolve/scripts && go test score.go score_test.go)
+          (cd skills/evolve/scripts/replay && go test main.go main_test.go)
+          (cd skills/alien-research/tools && go test gapcheck.go gapcheck_test.go)
+          (cd skills/alien-research/tools/coverage && go test main.go main_test.go)
+          (cd skills/evaluate/scripts/eval && go test ./...)
+      - name: Replay benchmark
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          go run benchmarks/run.go > "$RUNNER_TEMP/results.txt"
+          diff -u benchmarks/results.txt "$RUNNER_TEMP/results.txt"

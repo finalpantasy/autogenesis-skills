@@ -1,0 +1,70 @@
+package main
+
+import "testing"
+
+func integrityFixture() (Benchmark, Trial) {
+	var b Benchmark
+	b.Plan.ID = "bench"
+	b.Plan.Holdout = 1
+	b.Plan.Metrics = []Metric{{Name: "score", Mode: "decimal", Direction: "max", MinGain: "1"}}
+	b.Plan.Checks = []string{"build"}
+	b.Hidden = []string{"case-a"}
+	t := Trial{
+		Benchmark: "bench", Baseline: "baseline", Candidate: "candidate", Evidence: "local run",
+		Independent: true, Checks: map[string]bool{"build": true},
+		Rows: []Row{{ID: "case-a", Values: map[string]Pair{"score": {Before: "1", After: "2"}}}},
+	}
+	return b, t
+}
+
+func TestDecideValidatesTrialStructureBeforeDisqualification(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(*Benchmark, *Trial)
+	}{
+		{"benchmark mismatch", func(_ *Benchmark, tr *Trial) { tr.Benchmark = "other" }},
+		{"holdout mismatch", func(b *Benchmark, _ *Trial) { b.Plan.Holdout = 2 }},
+		{"empty hidden ID", func(b *Benchmark, _ *Trial) { b.Hidden[0] = "" }},
+		{"duplicate hidden ID", func(b *Benchmark, _ *Trial) { b.Plan.Holdout = 2; b.Hidden = append(b.Hidden, "case-a") }},
+		{"empty row ID", func(_ *Benchmark, tr *Trial) { tr.Rows[0].ID = "" }},
+		{"duplicate row ID", func(_ *Benchmark, tr *Trial) { tr.Rows = append(tr.Rows, tr.Rows[0]) }},
+		{"outside hidden set", func(_ *Benchmark, tr *Trial) { tr.Rows = append(tr.Rows, Row{ID: "outside"}) }},
+		{"undeclared metric", func(_ *Benchmark, tr *Trial) { tr.Rows[0].Values["other"] = Pair{} }},
+		{"undeclared check", func(_ *Benchmark, tr *Trial) { tr.Checks["other"] = true }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, tr := integrityFixture()
+			tc.mutate(&b, &tr)
+			tr.Exposed = true
+			if _, err := decide(b, tr); err == nil {
+				t.Fatal("malformed trial structure was accepted")
+			}
+		})
+	}
+}
+
+func TestDecideHoldsDisqualifiedTrialsWithoutScoring(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		mark func(*Trial)
+	}{
+		{"exposed", func(tr *Trial) { tr.Exposed = true }},
+		{"not independent", func(tr *Trial) { tr.Independent = false }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b, tr := integrityFixture()
+			tr.Evidence = ""
+			tr.Checks["build"] = false
+			tr.Rows[0].Values["score"] = Pair{Before: "9", After: "1"}
+			tc.mark(&tr)
+			got, err := decide(b, tr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Verdict != "hold" || len(got.Findings) != 0 {
+				t.Fatalf("disqualified trial was scored: verdict=%q findings=%d", got.Verdict, len(got.Findings))
+			}
+		})
+	}
+}

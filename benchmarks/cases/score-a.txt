@@ -1,0 +1,51 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestPooledRateAggregatesEventsAndTotals(t *testing.T) {
+	input := []byte(`{"direction":"min","min_gain_points":3.9,"best":{"small":{"events":0,"total":10},"large":{"events":80,"total":1000}},"candidate":{"small":{"events":0,"total":10},"large":{"events":40,"total":1000}},"checks":{"safe":true}}`)
+	got, err := compareScore(input, scoreOptions{pooledRate: true, expectedCaseIDs: []string{"small", "large"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Verdict != "eligible" || got.PooledGainPoints != "400/101" || got.Comparison != "pooled-rate" {
+		t.Fatalf("unexpected pooled result: %+v", got)
+	}
+}
+
+func TestPooledRateSafeguards(t *testing.T) {
+	cases := []struct{ name, minimum, best, candidate, want string }{
+		{"missing threshold", "", `{"a":{"events":0,"total":10}}`, `{"a":{"events":1,"total":10}}`, "exactly one"},
+		{"legacy threshold", `,"min_gain":0`, `{"a":{"events":0,"total":10}}`, `{"a":{"events":1,"total":10}}`, "min_gain is not valid"},
+		{"two thresholds", `,"min_gain_points":0,"min_gain_percent":0`, `{"a":{"events":0,"total":10}}`, `{"a":{"events":1,"total":10}}`, "exactly one"},
+		{"expected labels", `,"min_gain_points":0`, `{"b":{"events":0,"total":10}}`, `{"b":{"events":1,"total":10}}`, "missing \"a\""},
+		{"totals differ", `,"min_gain_points":0`, `{"a":{"events":0,"total":10}}`, `{"a":{"events":1,"total":11}}`, "totals must match"},
+		{"events exceed total", `,"min_gain_points":0`, `{"a":{"events":2,"total":1}}`, `{"a":{"events":1,"total":1}}`, "events must be <= total"},
+		{"zero total", `,"min_gain_points":0`, `{"a":{"events":0,"total":0}}`, `{"a":{"events":0,"total":0}}`, "total must be > 0"},
+		{"relative zero baseline", `,"min_gain_percent":1`, `{"a":{"events":0,"total":10}}`, `{"a":{"events":0,"total":10}}`, "best rate must be > 0"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			input := pooledJSON(tc.minimum, tc.best, tc.candidate)
+			_, err := compareScore(input, scoreOptions{pooledRate: true, expectedCaseIDs: []string{"a"}})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("error = %v, want substring %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestPooledRateFlagRequirements(t *testing.T) {
+	for _, args := range [][]string{{"--pooled-rate"}, {"--pooled-rate", "--paired", "--expect", "a"}} {
+		if _, err := parseScoreFlags(args); err == nil {
+			t.Fatalf("parseScoreFlags(%v) unexpectedly succeeded", args)
+		}
+	}
+}
+
+func pooledJSON(minimum, best, candidate string) []byte {
+	return []byte(`{"direction":"min"` + minimum + `,"best":` + best + `,"candidate":` + candidate + `,"checks":{"safe":true}}`)
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Evolve"
+  short_description: "Improve a result through tested, reversible experiments"
+  default_prompt: "Use $evolve to improve this work, test each change against the best verified result, and summarize what held up."
