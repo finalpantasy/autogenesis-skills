@@ -42,7 +42,15 @@ func TestCheckpointRestoreSnapshotIsImmutableAndSeparate(t *testing.T) {
 
 	destination := filepath.Join(restoreParent, "restored")
 	restored := callRestore(t, store, restoreRequest{ID: created.ID, Destination: destination})
-	if restored.Destination != destination || restored.Files != 2 || restored.SHA256 != created.SHA256 {
+	expectedDir, err := os.Stat(destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actualDir, err := os.Stat(restored.Destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !os.SameFile(expectedDir, actualDir) || restored.Files != 2 || restored.SHA256 != created.SHA256 {
 		t.Fatalf("unexpected restore response: %#v", restored)
 	}
 	got, err := os.ReadFile(filepath.Join(destination, "nested", "input.txt"))
@@ -281,7 +289,7 @@ func TestObviousSecretContentFindsAssignmentsAndAllowsPlaceholders(t *testing.T)
 }
 
 func TestCheckpointPathValidation(t *testing.T) {
-	invalid := []string{"", ".", "..", "../x", "a/../x", "/absolute", `C:\absolute`, "a//b", "a/./b"}
+	invalid := []string{"", ".", "..", "../x", "a/../x", "/absolute", `C:\absolute`, "d:relative", "D:/absolute", "nested/file:stream", "a//b", "a/./b"}
 	for _, raw := range invalid {
 		if _, err := normalizeCheckpointPath(raw); err == nil {
 			t.Errorf("normalizeCheckpointPath(%q) accepted unsafe path", raw)

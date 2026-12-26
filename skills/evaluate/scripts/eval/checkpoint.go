@@ -264,8 +264,8 @@ func normalizeCheckpointPath(raw string) (string, error) {
 		return "", fmt.Errorf("path exceeds the %d byte limit", checkpointMaxPath)
 	}
 	path := strings.ReplaceAll(raw, `\`, "/")
-	if filepath.IsAbs(path) || filepath.VolumeName(path) != "" || strings.HasPrefix(path, "/") {
-		return "", errors.New("path must be relative")
+	if strings.Contains(path, ":") || filepath.IsAbs(path) || filepath.VolumeName(path) != "" || strings.HasPrefix(path, "/") {
+		return "", errors.New("path must be relative and contain no colon")
 	}
 	for _, part := range strings.Split(path, "/") {
 		if part == "" || part == "." || part == ".." {
