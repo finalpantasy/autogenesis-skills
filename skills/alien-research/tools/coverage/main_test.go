@@ -2323,3 +2323,27 @@ func readSerializedImprovingIndexes(t *testing.T, fields map[string]json.RawMess
 	}
 	return true, indexes
 }
+
+func TestVerifyFamily(t *testing.T) {
+	const header = `{"routes":["names"],"controls":[]}` + "\n"
+	const hit = `{"id":"q1","route":"names","index":"catalog","status":"ok","inspected":1,"families":["tool"]}`
+	const empty = `{"id":"q2","route":"names","index":"catalog","status":"ok","inspected":0}`
+	for _, tc := range []struct{ input, target, want string }{
+		{header + hit, "tool", "observed"},
+		{header + hit, "Tool", "no_logged_match"},
+		{header + empty, "tool", "no_logged_match"},
+		{header + strings.Replace(hit, "ok", "partial", 1) + "\n" + empty, "tool", "hold"},
+		{header + strings.Replace(hit, "catalog", "unknown", 1), "tool", "hold"},
+		{exampleOne, "absent", "hold"},
+		{exampleOne, "study-one", "observed"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if run([]string{"--verify-family", tc.target}, strings.NewReader(tc.input), &stdout, &stderr) != 0 {
+			t.Fatal(stderr.String())
+		}
+		var got result
+		if err := json.Unmarshal(stdout.Bytes(), &got); err != nil || got.FamilyFinding != tc.want || got.FamilyReceipt == nil || got.FamilyReceipt.ID != tc.target {
+			t.Fatalf("%s: want %s, got %s (%v)", tc.target, tc.want, stdout.String(), err)
+		}
+	}
+}

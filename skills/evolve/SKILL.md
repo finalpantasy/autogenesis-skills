@@ -2,7 +2,7 @@
 name: evolve
 description: Run or resume repeated improvement cycles on a specific work product. Use for continuous improvement, iterative refinement or autoresearch that tests changes. Skip simple edits, explanations, research-only requests and vague assessments.
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Evolve
@@ -16,6 +16,8 @@ Iterate autonomously. Keep the best verified result. Use $evaluate for independe
 - Reserve fresh cases or independent review. Hold out whole groups for new-group claims. Otherwise limit claims to observed groups. If an evaluator receives hidden answers, [use a dummy run](references/run.md#verify-the-evaluator) to verify correct scoring and that the builder sees neither answer nor score.
 - Isolate your candidate with a scoped copy, patch or supported workspace. Preserve the best version including relevant dirty and untracked files. Recheck for concurrent edits before integration or restoration. On overlap leave the candidate isolated and revalidate against current work. For a broken baseline, reproduce the failure, protect existing passes and first recover correctness.
 - Honor the agreed time, attempts, cost and research cadence. Count failed starts, repairs and prior prototypes against the allowance that covers them. Distinguish limits on designs from limits on launches. Before paid work, [reserve unsettled costs and final checks](references/run.md#resume-and-learn). Allow up to five trials when unspecified. For ongoing or until-target work, reassess every five trials. For interruptible runs, [record each launch](references/run.md#resume-and-learn) and its selected checks. Mark a reserve used before opening it. When an independent launch record exists, [cross-check replay against it](references/replay.md#reconcile-starts-and-exposure). On resume, [replay delayed results](references/replay.md#a-late-result-changes-the-winner). Retain the provisional choice, dated correction and new decision together.
+
+When comparing builds or claiming a saved outcome, [check the evidence before scoring](references/run.md#verify-builds-and-outcomes). Pin the expected build hashes or same-run observations before testing. Use Evaluate's `queue` for delayed jobs and `failures` for repeated Rust errors when available. Treat these summaries as leads. Verify the cause separately.
 
 ## Repeat
 

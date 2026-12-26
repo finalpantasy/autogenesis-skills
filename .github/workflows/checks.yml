@@ -27,6 +27,7 @@ jobs:
         run: |
           set -eu
           go test install.go install_test.go
+          go test examples/queue_test.go
           (cd skills/evolve/scripts && go test score.go score_test.go)
           (cd skills/evolve/scripts/replay && go test main.go main_test.go)
           (cd skills/alien-research/tools && go test gapcheck.go gapcheck_test.go)

@@ -23,12 +23,30 @@ var expectedSkillNames = []string{"alien-research", "evaluate", "evolve"}
 
 var requiredSkillFiles = []string{
 	"alien-research/SKILL.md",
+	"alien-research/tools/coverage/main.go",
 	"alien-research/tools/gapcheck.go",
-	"evaluate/SKILL.md",
+	"evaluate/scripts/eval/bench.go",
+	"evaluate/scripts/eval/checkpoint.go",
+	"evaluate/scripts/eval/failures.go",
+	"evaluate/scripts/eval/fresh.go",
+	"evaluate/scripts/eval/gitplan.go",
 	"evaluate/scripts/eval/go.mod",
+	"evaluate/scripts/eval/guard.go",
+	"evaluate/scripts/eval/hooks.go",
+	"evaluate/scripts/eval/ledger.go",
+	"evaluate/scripts/eval/library.go",
 	"evaluate/scripts/eval/main.go",
-	"evolve/SKILL.md",
+	"evaluate/scripts/eval/metrics.go",
+	"evaluate/scripts/eval/proof.go",
+	"evaluate/scripts/eval/queue.go",
+	"evaluate/scripts/eval/regress.go",
+	"evaluate/scripts/eval/store.go",
+	"evaluate/scripts/eval/telemetry.go",
+	"evaluate/scripts/eval/types.go",
+	"evaluate/SKILL.md",
+	"evolve/scripts/replay/main.go",
 	"evolve/scripts/score.go",
+	"evolve/SKILL.md",
 }
 
 func main() {

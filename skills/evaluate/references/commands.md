@@ -2,6 +2,57 @@
 
 Use Go 1.25+ from the installed skill's `scripts/eval` directory. Run `go run . help` for the command list. Each command accepts one UTF-8 JSON object on standard input, up to 16 MiB. Omit absent fields. Nulls, duplicate keys and unexpected fields fail. IDs start with a lowercase letter followed by lowercase letters, numbers, underscores or hyphens, up to 64 characters. Avoid reserved device names. Check the process exit code first, then read the verdict. A successful process can report reject or hold.
 
+## Check the evidence before scoring
+
+Run these commands from `skills/evaluate/scripts/eval`. The four diagnostics read stdin without saving a ledger. Keep logs local. Remove secrets before piping data in and review test names and paths before sharing output.
+
+### Did the same run produce the result?
+
+```sh
+echo '{"run":"trip-b","expected":{"paid":"yes","jobs":"1"},"observed":{"paid":{"run":"trip-b","value":"yes"},"jobs":{"run":"trip-a","value":"1"}}}' | go run . outcome
+```
+
+This returns **hold**. The receipt belongs to trip B, but the saved job count belongs to trip A. Change the job observation to trip B and the result becomes **verified**. A count of `"0"` from trip B returns **reject**. Supply exact strings for each planned check. Omit missing observations. A known mismatch takes precedence over missing evidence. For tool discovery, compare the returned tool ID against the one requested. The caller supplies all run IDs and values.
+
+### Are you comparing distinct builds?
+
+Record SHA-256 digests when you archive the two executables. Use `sha256sum` or PowerShell's `Get-FileHash`. Recompute both immediately before running and again afterward. For example, with the two original digests in PowerShell variables, run the following before and after each comparison.
+
+```powershell
+$pair = @{
+  baseline = $pinnedBaseline
+  candidate = $pinnedCandidate
+  observed_baseline = (Get-FileHash -Algorithm SHA256 -LiteralPath $baselinePath -ErrorAction Stop).Hash
+  observed_candidate = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidatePath -ErrorAction Stop).Hash
+}
+$pair | ConvertTo-Json | go run . artifacts
+```
+
+Stop on **hold** (missing digest), **reject** (identical or changed builds) or a command error. **Verified** means the supplied digests match and the builds differ. The tool cannot tell which file actually ran. Keep the launch record and use immutable copies. For a settings comparison on one binary, use ordinary `seal` with identities covering the configuration too.
+
+With an authorized private ledger, use `seal-artifacts` in place of `seal` before revealing cases. Supply `id`, `benchmark`, `plan_hash` and the pair above under `artifacts`. Only a verified pair can be sealed. Use the returned binding's lowercase digests for subsequent trial versions. Keep the output private. A later digest change invalidates the comparison even if the trial was sealed.
+
+### Send the checks to Evolve
+
+Use [the guarded scoring example](../../evolve/references/run.md#verify-builds-and-outcomes) to run `guard-score` before Evolve's numeric screen. It accepts a `score` plus `outcome`, `artifacts` or both. It returns a score with required evidence checks for Evolve to enforce. Use the standalone commands above for detailed reasons. Keep the original trial and receipts for review.
+
+### Which jobs need attention?
+
+```sh
+echo '{"threshold_secs":3600,"jobs":[{"id":7,"connected":true,"state":"waiting","waited_secs":4000,"vram_gb":8,"reason":"GPU memory: insufficient space"}]}' | go run . queue
+```
+
+Project the snapshot to just these fields. Counts and age flags include only connected jobs in state `waiting`. GPU blocks require a reason starting with `GPU memory:` (case insensitive). Job 7 is a connected waiter over the threshold with a GPU memory reason. A snapshot shows the current blocker. Measure repeated waits and completions before attributing starvation to a policy.
+
+### Do several failures share a location?
+
+```powershell
+@{log = Get-Content -Raw -LiteralPath ./cargo-test.log} | ConvertTo-Json | go run . failures
+```
+
+Use one Rust test log per build. Inspect groups by source location and OS error code, then review unattributed failures separately. Three tests timing out at one line give you one place to investigate. They may have different causes. The `summary_seen` flag means at least one test summary appeared. A partial log can omit later failures. Always check the original test exit code and summary.
+
+
 ## Synthetic smoke test
 
 Run in PowerShell 7 in a disposable session. This example creates a local fixture ledger. Both flags describe simulated evidence. Never claim that a demonstration was an independent evaluation.

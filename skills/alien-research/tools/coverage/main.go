@@ -48,6 +48,7 @@ type query struct {
 }
 
 type result struct {
+	FamilyFinding          string              `json:"family_finding,omitempty"`
 	CompletedQueries       []string            `json:"completed_queries"`
 	PartialQueries         []string            `json:"partial_queries"`
 	FailedQueries          []string            `json:"failed_queries"`
@@ -112,10 +113,10 @@ func main() {
 func run(args []string, input io.Reader, output, errorOutput io.Writer) int {
 	familyID := ""
 	if len(args) != 0 {
-		if len(args) == 2 && args[0] == "--family" && validKey(args[1]) {
+		if len(args) == 2 && (args[0] == "--family" || args[0] == "--verify-family") && validKey(args[1]) {
 			familyID = args[1]
 		} else {
-			fmt.Fprintln(errorOutput, "usage: coverage [--family <id>] (JSONL from stdin only)")
+			fmt.Fprintln(errorOutput, "usage: coverage [--family <id> | --verify-family <id>] (JSONL from stdin only)")
 			return 2
 		}
 	}
@@ -136,6 +137,9 @@ func run(args []string, input io.Reader, output, errorOutput io.Writer) int {
 		return 1
 	}
 
+	if len(args) == 2 && args[0] == "--verify-family" {
+		out.FamilyFinding = familyFinding(out)
+	}
 	encoder := json.NewEncoder(output)
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(out); err != nil {
@@ -1242,4 +1246,18 @@ func sortedKeys(values map[string]struct{}) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// A matching observation can establish a lead even when the wider search
+// is incomplete. No search result establishes global absence.
+func familyFinding(out result) string {
+	for _, hit := range out.FamilyReceipt.Observations {
+		if hit.Eligible {
+			return "observed"
+		}
+	}
+	if len(out.FamilyReceipt.Observations) > 0 || len(out.PartialQueries)+len(out.FailedQueries)+len(out.MissingCompleteRoutes)+len(out.MissedControls)+len(out.UnknownIndexQueries)+len(out.OffIndexQueries)+len(out.OffRouteRecoveries) > 0 || (out.DistinctIndexCheck != nil && !out.DistinctIndexCheck.Satisfied) {
+		return "hold"
+	}
+	return "no_logged_match"
 }

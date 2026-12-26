@@ -43,6 +43,22 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 In a disposable POSIX shell use `export GOENV=off GOFLAGS= GOCACHEPROG= GOTOOLCHAIN=local GOPROXY=off GOWORK=off GO111MODULE=off` and supply UTF-8 input. To adapt the examples to POSIX, save the JSON payload as BOM-free UTF-8 and append `< input.jsonl` to the Go command. In PowerShell, use the pipes shown below. Preserve the single empty line between the two blocks for `--reconcile`. These settings do not control [Go telemetry](https://go.dev/doc/telemetry). On Go 1.23+, `local` records counters without uploading and `off` disables collection. Unless Go’s own telemetry uploads are explicitly approved, confirm a non-uploading mode before launching Go. Even a Go status command can start the uploader in `on` mode. If uncertain, use a network-isolated runner or compare by hand. Leave account settings unchanged.
 
+### Verify builds and outcomes
+
+Before testing, decide whether the claim requires distinct builds, an outcome from the same run, or both. With the three skills installed together and Go 1.25+, use the [Evaluate evidence commands](../../evaluate/references/commands.md#check-the-evidence-before-scoring). Otherwise inspect the same evidence manually. Keep the baseline when evidence is missing.
+
+From Evolve's directory with the local settings above, try this synthetic example in a POSIX shell.
+
+```sh
+echo '{"score":{"direction":"min","min_gain":1,"best":[42],"candidate":[30],"checks":{"budget":true}},"outcome":{"run":"trip-b","expected":{"paid":"yes"},"observed":{"paid":{"run":"trip-a","value":"yes"}}}}' |
+  go -C ../evaluate/scripts/eval run . guard-score |
+  go run ./scripts/score.go --require budget --require run_outcome
+```
+
+The faster trip saves 12 seconds, but the receipt belongs to trip A. Expect **hold**. Change the observed run to `trip-b` for **eligible**, then change its value to `no` for **reject**. Stop on tool errors. Inspect the JSON verdict even when the process succeeds.
+
+Pass the original score under `score`. Include `outcome` for a same-run check and `artifacts` for a distinct-build comparison. Use the same objects as the standalone diagnostics. Keep `--require run_outcome` and/or `--require artifact_identity` in the frozen plan to catch a whole missing section. The generated score also records the supplied requirements in `required_evidence`. A missing observation therefore holds even without repeating the flag. The helper refuses prefilled evidence checks. It trusts the observations you supply. Verify their provenance and apply the usual independent review.
+
 ### Numeric screen
 
 Send one complete UTF-8 JSON object without a byte-order mark. For a check name beginning with a dash, use `--require=-name`. If using [replay](replay.md#supply-and-interpret-the-record), choose check names valid in both tools or record a unique, stable mapping to replay IDs before testing.

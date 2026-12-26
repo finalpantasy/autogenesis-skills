@@ -21,6 +21,16 @@ In a disposable POSIX shell with the [same settings](map.md#run-or-compare-manua
 
 Expect three completed queries, one partial, one failed and only `q5` in `empty_successful_screens`. Both `catalog` and `standards` yielded evidence. `paper-a` recurred. There is no completed `practice` search and `other` was missed. Try another practitioner source if it could change the decision. Verify any recovered control manually.
 
+## Check a specific result
+
+Run `go run ./tools/coverage/main.go --verify-family paper-a` on the worked example above. Read `family_finding` and the matching queries in `family_receipt`. Use the exact case-sensitive ID you chose before searching.
+
+- **observed** means an eligible query logged this ID. Inspect the underlying record and test the claimed capability separately. Other routes can still be incomplete.
+- **hold** means only ineligible hits exist or the search has unresolved gaps and no eligible hit. In the example, `spec-b` appears only in a partial search. An empty retry cannot confirm that hit.
+- **no_logged_match** means the completed search log contains no match for that ID. It cannot establish novelty or global absence.
+
+For a quick catalog check, compare the actual IDs directly. A nonzero count can still be a list of unrelated tools. Use Evaluate's `outcome` with the same query run ID to check a specific returned ID. Omit unavailable observations. Use a recorded empty result as evidence against a claim that this query found a hit.
+
 ## Trace one family
 
 To see which searches reported a particular work or study, run the same input with `--family` and its exact case-sensitive key. For the example above use `go run ./tools/coverage/main.go --family paper-a < search.jsonl` in a POSIX shell, or append `--family paper-a` to the PowerShell command.

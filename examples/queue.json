@@ -1,0 +1,10 @@
+{
+  "direction": "min",
+  "min_gain": 1,
+  "best": [849],
+  "candidate": [369],
+  "checks": {
+    "same_job_count": true,
+    "p95_no_worse": false
+  }
+}

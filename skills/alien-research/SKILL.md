@@ -2,7 +2,7 @@
 name: alien-research
 description: Find feasible overlooked inventions, unexpected uses of existing work, and missing capabilities. Use for alien research, alien hypotheses, or investigating what nobody seems to have tried. Skip ordinary literature summaries, repository lookups, sci-fi, and implementation requests alone.
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Alien Research
@@ -14,6 +14,8 @@ Find a neglected capability. Use $evaluate to test a finalist on fresh cases whe
 Name the beneficiary, painful operation, strongest current workaround, success metric and hard limits. Infer what you can. For an open hunt, start with a few unrelated expensive or frustrating operations. Honor the user's scope, including hardware, storage, cost, platforms and time. Count all side information, retained originals and setup costs. A decisive impossibility proof settles the original claim. If asked for a redesign, test the smallest useful relaxation separately. Default to research and a proposed test. A research request alone authorizes no installation, execution of external code, publishing or contact. When the request includes a test or prototype, run the smallest authorized experiment against the strongest baseline and report the outcome. Use Evolve if available for repeated builds, tests and repairs. Carry the evidence, limits, usage and deadline between skills. For authorized metered work, budget each launch at its maximum cost, including pending charges and verification in the total. Use exact prices. Wait for settlement if it could change the choice and time allows. Replace reservations with actual charges.
 
 For a narrow decision, state the required behavior. Stop once verified evidence settles it. Complete any requested audit. For open discovery, scan for an unmet need, then choose one typical case and a second that exposes a tempting substitute's weakness.
+
+For an exact catalog or study lookup, [verify the requested ID](references/coverage.md#check-a-specific-result) against the returned records. Test a known hit and an absent ID when the lookup is suspect. For a prototype, use Evaluate's `artifacts` for distinct builds and `outcome` for same-run effects when available. Otherwise compare the original receipts manually. Carry missing evidence into the recommendation.
 
 ## Work independently, then compare
 

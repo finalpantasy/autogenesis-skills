@@ -95,12 +95,34 @@ func compareScore(data []byte, options scoreOptions) (result, error) {
 			if !options.pooledRate {
 				return result{}, fmt.Errorf("unknown or incorrectly cased field %q", name)
 			}
-		case "direction", "min_gain", "min_gain_percent", "best", "candidate", "checks":
+		case "direction", "min_gain", "min_gain_percent", "best", "candidate", "checks", "required_evidence":
 		default:
 			return result{}, fmt.Errorf("unknown or incorrectly cased field %q", name)
 		}
 	}
 
+	if raw, ok := fields["required_evidence"]; ok {
+		var evidence []string
+		if json.Unmarshal(raw, &evidence) != nil || len(evidence) == 0 || validateRequiredChecks(evidence) != nil {
+			return result{}, fmt.Errorf("invalid required_evidence")
+		}
+		for _, name := range evidence {
+			if name != "artifact_identity" && name != "run_outcome" {
+				return result{}, fmt.Errorf("unknown evidence check %q", name)
+			}
+			present := false
+			for _, existing := range requiredChecks {
+				if existing == name {
+					present = true
+					break
+				}
+			}
+			if !present {
+				requiredChecks = append(requiredChecks, name)
+			}
+		}
+		options.requiredChecks = requiredChecks
+	}
 	direction, err := decodeString("direction", fields["direction"])
 	if err != nil {
 		return result{}, err

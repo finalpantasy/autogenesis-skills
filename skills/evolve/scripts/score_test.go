@@ -1052,3 +1052,42 @@ func comparePairedValid(t *testing.T, input string, expected, required []string)
 	}
 	return got
 }
+
+func TestEvidenceRequirements(t *testing.T) {
+	const prefix = `{"direction":"min","min_gain":1,"best":[4],"candidate":[2],"checks":{"other":true},"required_evidence":`
+	for _, bad := range []string{`null`, `[]`, `["other"]`, `["run_outcome","run_outcome"]`, `"run_outcome"`} {
+		if _, err := compareJSON([]byte(prefix + bad + "}")); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+	got, err := compareJSONWithRequired([]byte(prefix+`["run_outcome"]}`), []string{"run_outcome"})
+	if err != nil || got.Verdict != "hold" {
+		t.Fatalf("explicit and embedded requirement: %v %v", got, err)
+	}
+}
+
+func TestEvidenceAllScoringModes(t *testing.T) {
+	for _, tc := range []struct {
+		name, metrics string
+		options       scoreOptions
+	}{
+		{"basic", `"min_gain":1,"best":[10],"candidate":[8]`, scoreOptions{}},
+		{"paired", `"min_gain_percent":10,"best":{"trip":10},"candidate":{"trip":8}`, scoreOptions{paired: true, expectedCaseIDs: []string{"trip"}}},
+		{"pooled", `"min_gain_points":1,"best":{"trip":{"events":4,"total":10}},"candidate":{"trip":{"events":2,"total":10}}`, scoreOptions{pooledRate: true, expectedCaseIDs: []string{"trip"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, e := range []struct{ checks, want string }{
+				{`{}`, "hold"},
+				{`{"run_outcome":true}`, "hold"},
+				{`{"artifact_identity":false}`, "reject"},
+				{`{"artifact_identity":true,"run_outcome":true}`, "eligible"},
+			} {
+				input := `{"direction":"min",` + tc.metrics + `,"required_evidence":["run_outcome","artifact_identity"],"checks":` + e.checks + `}`
+				got, err := compareScore([]byte(input), tc.options)
+				if err != nil || got.Verdict != e.want {
+					t.Errorf("%s: want %s, got %+v %v", e.checks, e.want, got, err)
+				}
+			}
+		})
+	}
+}

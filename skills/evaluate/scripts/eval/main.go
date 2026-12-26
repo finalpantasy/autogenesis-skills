@@ -43,10 +43,82 @@ func bounded(r io.Reader) ([]byte, error) {
 	return b, err
 }
 
+// encoding/json replaces unpaired UTF-16 surrogate escapes with U+FFFD while
+// decoding strings. Reject those escapes first so distinct input stays distinct.
+func rejectUnpairedSurrogateEscapes(data []byte) error {
+	for i := 0; i < len(data); {
+		if data[i] != '"' {
+			i++
+			continue
+		}
+		i++
+		for i < len(data) {
+			if data[i] == '"' {
+				i++
+				break
+			}
+			if data[i] != '\\' {
+				i++
+				continue
+			}
+			if i+1 >= len(data) {
+				return nil
+			}
+			if data[i+1] != 'u' || i+6 > len(data) {
+				i += 2
+				continue
+			}
+			codeUnit, valid := parseJSONCodeUnit(data[i+2 : i+6])
+			if !valid {
+				i += 2
+				continue
+			}
+			if codeUnit >= 0xDC00 && codeUnit <= 0xDFFF {
+				return fmt.Errorf("invalid JSON: unpaired UTF-16 surrogate escape")
+			}
+			if codeUnit >= 0xD800 && codeUnit <= 0xDBFF {
+				lowStart := i + 6
+				if lowStart+6 > len(data) || data[lowStart] != '\\' || data[lowStart+1] != 'u' {
+					return fmt.Errorf("invalid JSON: unpaired UTF-16 surrogate escape")
+				}
+				low, valid := parseJSONCodeUnit(data[lowStart+2 : lowStart+6])
+				if !valid || low < 0xDC00 || low > 0xDFFF {
+					return fmt.Errorf("invalid JSON: unpaired UTF-16 surrogate escape")
+				}
+				i = lowStart + 6
+				continue
+			}
+			i += 6
+		}
+	}
+	return nil
+}
+
+func parseJSONCodeUnit(hex []byte) (uint16, bool) {
+	var value uint16
+	for _, digit := range hex {
+		value <<= 4
+		switch {
+		case digit >= '0' && digit <= '9':
+			value |= uint16(digit - '0')
+		case digit >= 'a' && digit <= 'f':
+			value |= uint16(digit-'a') + 10
+		case digit >= 'A' && digit <= 'F':
+			value |= uint16(digit-'A') + 10
+		default:
+			return 0, false
+		}
+	}
+	return value, true
+}
+
 // encoding/json otherwise accepts duplicate names, case aliases and null scalars.
 func decode(b []byte, dst any) error {
 	if len(b) > maxInput || !utf8.Valid(b) || !json.Valid(b) {
 		return errors.New("expected one valid UTF-8 JSON value within 16 MiB")
+	}
+	if err := rejectUnpairedSurrogateEscapes(b); err != nil {
+		return err
 	}
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.UseNumber()
